@@ -136,7 +136,6 @@ static int stmmac_mtl_setup(struct platform_device *pdev,
 			    struct plat_stmmacenet_data *plat)
 {
 	struct fwnode_handle *fwnode = dev_fwnode(&pdev->dev);
-	struct fwnode_handle *q_node;
 	struct fwnode_handle *rx_node;
 	struct fwnode_handle *tx_node;
 	u8 queue = 0;
@@ -182,7 +181,9 @@ static int stmmac_mtl_setup(struct platform_device *pdev,
 		plat->rx_sched_algorithm = MTL_RX_ALGORITHM_SP;
 
 	/* Processing individual RX queue config */
-	fwnode_for_each_child_node(rx_node, q_node) {
+	for (struct fwnode_handle *q_node __free(fwnode_handle) =
+		     fwnode_get_next_child_node(rx_node, NULL); q_node;
+	     q_node = fwnode_get_next_child_node(rx_node, q_node)) {
 		if (queue >= plat->rx_queues_to_use)
 			break;
 
@@ -245,7 +246,9 @@ static int stmmac_mtl_setup(struct platform_device *pdev,
 	queue = 0;
 
 	/* Processing individual TX queue config */
-	fwnode_for_each_child_node(tx_node, q_node) {
+	for (struct fwnode_handle *q_node __free(fwnode_handle) =
+		     fwnode_get_next_child_node(tx_node, NULL); q_node;
+	     q_node = fwnode_get_next_child_node(tx_node, q_node)) {
 		if (queue >= plat->tx_queues_to_use)
 			break;
 
@@ -298,7 +301,6 @@ static int stmmac_mtl_setup(struct platform_device *pdev,
 out:
 	fwnode_handle_put(rx_node);
 	fwnode_handle_put(tx_node);
-	fwnode_handle_put(q_node);
 
 	return ret;
 }
